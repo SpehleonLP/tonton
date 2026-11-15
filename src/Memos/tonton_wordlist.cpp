@@ -13,8 +13,8 @@ struct WordDef
 	const char * string;
 };
 
-constexpr std::array<WordDef, (int)Word::TOTAL_WORDS+3> word_strings = [] {
-    std::array<WordDef, (int)Word::TOTAL_WORDS+3> arr = {
+constexpr std::array<WordDef, (int)Word::TOTAL_WORDS+4> word_strings = [] {
+    std::array<WordDef, (int)Word::TOTAL_WORDS+4> arr = {
 		WordDef{ Word::left, "left"},
 		{ Word::right, "right"},
 		{ Word::left, "l"},
@@ -117,6 +117,7 @@ constexpr std::array<WordDef, (int)Word::TOTAL_WORDS+3> word_strings = [] {
 		{ Word::stomach, "stomach"},
 		{ Word::pelvis, "pelvis"},
 		{ Word::hip, "hip"},
+		{ Word::hip, "hips"},
 		{ Word::sacrum, "sacrum"},
 		{ Word::tail, "tail"},
 		{ Word::coccyx, "coccyx"},
@@ -574,9 +575,12 @@ TonTon::SemanticFlags TonTon::GetSemanticFlags(Word word)
     // Hindlimb - terminal
     case Word::foot:
     case Word::sole:
-    case Word::metatarsal:
+    case Word::metatarsal: return SF::HINDLIMB | SF::TERMINAL | SF::CONTACT;
+
+//	A paw or mitt is the end of either limb pair: "front paw" / "rear paw" says which.
+//	Tagging it HINDLIMB made every front paw ANTERIOR and POSTERIOR at once.
     case Word::paw:
-    case Word::mitt: return SF::HINDLIMB | SF::TERMINAL | SF::CONTACT;
+    case Word::mitt: return SF::LIMB | SF::TERMINAL | SF::CONTACT;
     
     case Word::toe: return SF::HINDLIMB | SF::DIGIT;
     
