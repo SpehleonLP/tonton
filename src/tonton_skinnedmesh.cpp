@@ -23,6 +23,13 @@ counted_ptr<const TonTon::Armature> TonTon::Armature::Factory(
 		std::span<const glm::mat4>	inverseBindPoseMatrices,
 		immutable_array<immutable_array<Word>> tags)
 {
+	// A skin may name no bind matrices (glTF 2.0: they are then identities).
+	std::vector<glm::mat4> const identities(inverseBindPoseMatrices.empty() ? names.size() : 0, glm::mat4(1.f));
+	if(inverseBindPoseMatrices.empty())
+	{
+		inverseBindPoseMatrices = identities;
+	}
+
 	shared_array<glm::vec3> positions(inverseBindPoseMatrices.size());
 	shared_array<glm::quat> rotations(inverseBindPoseMatrices.size());
 
