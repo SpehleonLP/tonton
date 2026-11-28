@@ -1,5 +1,6 @@
 #ifndef TONTON_OPTIONAL_HPP
 #define TONTON_OPTIONAL_HPP
+#include <cassert>
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
@@ -27,12 +28,10 @@ public:
 	void load(std::span<uint8_t> & heap, std::optional<T> const& content)
 	{
 		if(content.has_value() == false) return;
-		if(_offset) throw std::logic_error("tried to reconstruct tonton-optional that already has a value");
-		
-		if(!((void*)this < heap.data()+heap.size_bytes()))
-		{
-			throw std::logic_error("tried to reconstruct tonton-optional that does not live in the given memory arena");
-		}
+		// Output::Factory sizes one arena for every optional and loads each member once, so a
+		// second load or a foreign arena is a bug in that function.
+		assert(!_offset);
+		assert((void*)this < heap.data()+heap.size_bytes());
 		
 		uint8_t* where = heap.data();
 		heap = heap.subspan(sizeof(T));
@@ -53,12 +52,12 @@ public:
     inline explicit operator bool() const noexcept { return _offset; }
 
     inline T& value() {
-        if (!_offset) throw std::bad_optional_access();
+        assert(_offset && "tonton optional read while empty: callers test has_value() first");
         return *((T*)((uint8_t*)this + _offset));
     }
 
     inline const T& value() const {
-        if (!_offset) throw std::bad_optional_access();
+        assert(_offset && "tonton optional read while empty: callers test has_value() first");
         return *((T*)((uint8_t*)this + _offset));
     }
 

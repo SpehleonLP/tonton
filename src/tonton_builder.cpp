@@ -5,6 +5,7 @@
 #include "Memos/tonton_skinnedmeshmemo.h"
 #include "dodeedum.h"
 #include "tonton_skinnedmesh.h"
+#include <cassert>
 #include <functional>
 #include <cfloat>
 #include <istream>
@@ -33,7 +34,9 @@ struct TonTon::Builder::BuilderCommand
 	inline glm::vec3 centroid(int i) const { return transforms[i] * glm::vec4(skinnedMesh.centroid[i], 1); }
 	
 	SemanticAnalysis GetSemanticAnalysis(Builder&) const;
-	Physical GetPhysicalAnalysis(Builder&);
+	// nullopt when no head can be found in the skeleton.
+	std::optional<Physical> GetPhysicalAnalysis();
+	std::optional<Physical> physical;
 	Sensory GetSensory(Builder&);	
 	
 	std::vector<Builder_Tail> GetTails(Builder&);
@@ -56,18 +59,23 @@ counted_ptr<const TonTon::Builder> TonTon::Builder::Factory(
 	Articulations articulations
 )
 {
-	if(skinnedMesh == nullptr
-	|| skinnedMesh->mesh == nullptr
-	|| skinnedMesh->skin == nullptr)
-		throw std::invalid_argument("skinnedMesh");
-
-	if(bone_scales.size() != 0 && bone_scales.size() != skinnedMesh->skin->position.size())
-		throw std::invalid_argument("bone_scales");
-
-	if(!articulations.empty() && articulations.joints.size() != skinnedMesh->skin->position.size())
-		throw std::invalid_argument("articulations");
+	// Caller preconditions: every caller sizes bone_scales and articulations from the same skin
+	// as the SkinnedMesh. src/TonTon/buildercache.cpp BuildBuilder is the file edge: it refuses a
+	// skin whose inverseBindMatrices count differs from its joint count before building any of
+	// them, so by here the sizes agree.
+	assert(skinnedMesh != nullptr && skinnedMesh->mesh != nullptr && skinnedMesh->skin != nullptr);
+	assert(bone_scales.size() == 0 || bone_scales.size() == skinnedMesh->skin->position.size());
+	assert(articulations.empty() || articulations.joints.size() == skinnedMesh->skin->position.size());
 
 	BuilderCommand cmd(*skinnedMesh, body_scale, bone_scales, articulations);
+
+	// A model with no findable head is an asset-author outcome (buildercache.cpp
+	// BuildBuilder -> a cooked/authored glTF skeleton), so it is the one refusal: null.
+	cmd.physical = cmd.GetPhysicalAnalysis();
+	if(!cmd.physical)
+	{
+		return {};
+	}
 	auto builder = UncountedWrap(new Builder(cmd));
 	const_cast<Builder*>(builder.get())->articulations = std::move(articulations);
 	return builder;
@@ -147,7 +155,7 @@ TonTon::Builder::BuilderCommand::BuilderCommand(
 
 TonTon::Builder::Builder(BuilderCommand & cmd) :
 	semanticAnalyisis(cmd.GetSemanticAnalysis(*this)),
-	physical(cmd.GetPhysicalAnalysis(*this)),
+	physical(*cmd.physical),
 	sensory(cmd.GetSensory(*this)),	
 	
 	tails(shared_array<Builder_Tail>::FromArray(cmd.GetTails(*this))),
@@ -279,7 +287,7 @@ TonTon::Builder::SemanticAnalysis TonTon::Builder::BuilderCommand::GetSemanticAn
     return result;
 }
 
-TonTon::Builder::Physical TonTon::Builder::BuilderCommand::GetPhysicalAnalysis(Builder&)
+std::optional<TonTon::Builder::Physical> TonTon::Builder::BuilderCommand::GetPhysicalAnalysis()
 {
 	auto & sk = skinnedMesh;
 	auto * sk_memo = sk.skin->memo();
@@ -518,7 +526,7 @@ TonTon::Builder::Physical TonTon::Builder::BuilderCommand::GetPhysicalAnalysis(B
 	
 	if(max_body_length == 0.0)
 	{
-		throw std::runtime_error("unable to find head of model.");
+		return std::nullopt;
 	}
 	
 	max_body_length += tail_to_root_dist;
@@ -526,7 +534,7 @@ TonTon::Builder::Physical TonTon::Builder::BuilderCommand::GetPhysicalAnalysis(B
 	auto C = skinnedMesh.GetCovariance(std::span<uint16_t>{}, transforms);
 	auto bodyCentroid = skinnedMesh.GetCentroid(std::span<uint16_t>{}, transforms);
 
-	return {
+	return Physical{
 		.body_length=max_body_length+max_tail_length,
 		.body_volume=volume,
 		.tail_length=max_tail_length,
