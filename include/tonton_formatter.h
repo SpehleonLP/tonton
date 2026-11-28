@@ -2,6 +2,7 @@
 #define TONTON_FORMATTER_H
 #include "tonton_analysis.h"
 #include "tonton_builder.h"
+#include <ostream>
 #include <string>
 
 namespace TonTon

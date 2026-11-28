@@ -2,6 +2,7 @@
 #define TONTON_SKINNED_MESH_MEMO_H
 #include "../include/tonton_skinnedmesh.h"
 #include <cstdint>
+#include <mutex>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
 #include <glm/mat3x3.hpp>
