@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#if defined(__GNUC__) || defined(__MINGW32__)
-#pragma GCC push_options
-#pragma GCC optimize ("O3")
-#endif
+KRE_OPTIMIZE_BEGIN(O3)
 
 template<typename T>
 class counted_ptr
@@ -191,9 +188,7 @@ inline counted_ptr<U> UncountedCast(V * it)
 	return counted_ptr<U>::asWrap(static_cast<U*>(it));
 }
 
-#if defined(__GNUC__) || defined(__MINGW32__)
-#pragma GCC pop_options
-#endif
+KRE_OPTIMIZE_END(O3)
 
 
 #endif // COUNTED_PTR_H
