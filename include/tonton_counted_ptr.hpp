@@ -2,8 +2,9 @@
 #define COUNTED_PTR_H
 #include <algorithm>
 #include <cstdint>
+#include "tonton_compiler_hints.h"
 
-KRE_OPTIMIZE_BEGIN(O3)
+TONTON_OPTIMIZE_BEGIN(O3)
 
 template<typename T>
 class counted_ptr
@@ -188,7 +189,7 @@ inline counted_ptr<U> UncountedCast(V * it)
 	return counted_ptr<U>::asWrap(static_cast<U*>(it));
 }
 
-KRE_OPTIMIZE_END(O3)
+TONTON_OPTIMIZE_END(O3)
 
 
 #endif // COUNTED_PTR_H
