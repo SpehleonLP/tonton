@@ -1,6 +1,7 @@
 #include "../include/tonton_analysis.h"
 
 
+#include <cassert>
 #include "Rules/tonton_scratch.h"
 #include "../include/tonton_analysis.h"
 #include "../include/tonton_skinnedmesh.h"
@@ -9,8 +10,10 @@
 	
 counted_ptr<const TonTon::Output> TonTon::Output::Factory(Input const& in)
 {
-	if(in.builder == nullptr)
-		throw std::invalid_argument("in->builder");
+	// Every caller (tonton-example's main and the tonton gtests) null-checks the
+	// Builder::Factory result before setting Input::builder; Factory returns null for a
+	// skeleton with no findable head.
+	assert(in.builder != nullptr);
 
 	TonTon::Scratch s(in);
 	
